@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Öğretmen Girişi — eduTYMF</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+ :root{--accent:#0d9488;--bg:#f3f8f8}
+ body{margin:0;font-family:Inter;background:var(--bg);display:flex;align-items:center;justify-content:center;height:100vh}
+ .card{width:95%;max-width:380px;background:white;padding:20px;border-radius:12px;box-shadow:0 12px 30px rgba(11,37,69,0.06)}
+ input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #e6eef0}
+ .btn{width:100%;padding:12px;border-radius:10px;background:#0d5f6a;color:#fff;border:none;font-weight:700}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h3>Öğretmen Girişi</h3>
+    <input id="email" placeholder="E-posta" type="email">
+    <input id="pw" placeholder="Şifre" type="password">
+    <button class="btn" onclick="login()">Giriş Yap</button>
+    <p style="margin-top:10px"><a href="signup.html">Hesabınız yok mu? Kaydolun</a></p>
+  </div>
+
+<script src="data.js"></script>
+<script>
+function login(){
+  const email=(document.getElementById('email').value||'').trim().toLowerCase();
+  const pw=document.getElementById('pw').value||'';
+  const users = readUsers();
+  const user = users.find(u=>u.email===email && u.role==='teacher' && u.password===pw);
+  if(!user){ alert('Giriş başarısız: e-posta veya şifre hatalı.'); return; }
+  writeSession({ email:user.email, role:user.role, name:user.name });
+  location.href='teacher-panel.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Öğretmen Paneli — eduTYMF</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600,700&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#0d5f6a;--dark:#042033;--muted:#516a76}
+  body{margin:0;font-family:Inter;background:#f3f8f8;color:var(--dark)}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:linear-gradient(90deg,#062f3a,#083b41);color:#fff}
+  .container{max-width:1100px;margin:22px auto;padding:18px}
+  .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+  .card{background:#fff;padding:14px;border-radius:12px;border:1px solid #e6eef0}
+  h2{color:var(--accent);margin-top:0}
+  .list .item{padding:10px;border-radius:10px;border:1px solid #eef7f6;margin-bottom:10px}
+  textarea,input{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef0}
+  button{padding:10px 12px;border-radius:8px;background:var(--accent);color:#fff;border:none;cursor:pointer}
+  .muted{color:var(--muted)}
+  @media(max-width:900px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>Öğretmen Paneli — <span id="tname">Öğretmen</span></div>
+    <div><button onclick="logout()">Çıkış</button></div>
+  </div>
+
+  <div class="container">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>📥 Onay Bekleyen Projeler</h2>
+          <div id="pendingList" class="list"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h2>📊 Tüm Projeler</h2>
+          <div id="allProjects"></div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card">
+          <h2>🏆 Yeni Yarışma Oluştur</h2>
+          <input id="compTitle" placeholder="Başlık">
+          <textarea id="compDesc" placeholder="Kısa açıklama" style="margin-top:8px"></textarea>
+          <button style="margin-top:10px" onclick="createCompetition()">Yarışma Oluştur</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h2>🔎 Başvurular</h2>
+          <div id="applications" class="muted">Öğrenciler yarışmalara başvurdukça buradan izleyebilirsiniz.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script src="data.js"></script>
+<script>
+const session = readSession();
+if(!session || session.role!=='teacher'){ alert('Öğretmen hesabıyla giriş yapmalısınız.'); location.href='login-select.html'; }
+document.getElementById('tname').textContent = session.name || session.email;
+
+function renderPending(){
+  const list = readProjects().filter(p=>p.status==='pending');
+  const el = document.getElementById('pendingList');
+  if(!list.length){ el.innerHTML = '<div class="muted">Onay bekleyen proje yok.</div>'; return; }
+  el.innerHTML = list.map(p=>`<div class="item"><strong>${p.title}</strong><div class="muted">${p.ownerName} • ${new Date(p.time).toLocaleString()}</div><div style="margin-top:8px"><button onclick="approve('${p.id}')">Onayla</button> <button onclick="reject('${p.id}')">Reddet</button> <button onclick="downloadProject('${p.id}')">İndir</button></div></div>`).join('');
+}
+
+function renderAll(){
+  const list = readProjects();
+  const el = document.getElementById('allProjects');
+  if(!list.length){ el.innerHTML = '<div class="muted">Henüz proje yok.</div>'; return; }
+  el.innerHTML = list.map(p=>`<div class="item"><strong>${p.title}</strong><div class="muted">${p.ownerName} • ${new Date(p.time).toLocaleString()}</div><div>Durum: <strong>${p.status}</strong></div></div>`).join('');
+}
+
+function approve(id){ updateProjectStatus(id,'approved'); renderPending(); renderAll(); alert('Onaylandı'); }
+function reject(id){ if(confirm('Reddetmek istediğine emin misin?')){ updateProjectStatus(id,'rejected'); renderPending(); renderAll(); alert('Reddedildi'); } }
+
+function updateProjectStatus(id, status){
+  const arr = readProjects();
+  const i = arr.findIndex(x=>x.id===id);
+  if(i>=0){ arr[i].status = status; writeProjects(arr); }
+}
+
+function downloadProject(id){
+  const p = readProjects().find(x=>x.id===id);
+  if(!p) return alert('Bulunamadı');
+  const a = document.createElement('a'); a.href = p.fileData; a.download = p.fileName; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function createCompetition(){
+  const title = document.getElementById('compTitle').value.trim();
+  const desc = document.getElementById('compDesc').value.trim();
+  if(!title||!desc){ alert('Lütfen başlık ve açıklama girin'); return; }
+  const comp = { id: uid('comp'), title, description: desc, time: Date.now(), applicants: [] };
+  addCompetition(comp);
+  document.getElementById('compTitle').value=''; document.getElementById('compDesc').value='';
+  alert('Yarışma oluşturuldu');
+  renderCompetitions(); renderPending(); renderAll();
+}
+
+function renderCompetitions(){
+  const comps = readCompetitions();
+  const appsEl = document.getElementById('applications');
+  if(!comps.length){ appsEl.innerHTML = '<div class="muted">Henüz yarışma yok.</div>'; return; }
+  let html='';
+  comps.forEach(c=>{
+    const ap = (c.applicants||[]).map(a=>`${a.name} (${a.email}) — ${new Date(a.time).toLocaleString()}`).join('<br>');
+    html += `<div style="margin-bottom:10px"><strong>${c.title}</strong><div class="muted">${c.description}</div><div style="margin-top:6px">Başvurular:<br>${ap||'<span class="muted">Başvuru yok</span>'}</div></div>`;
+  });
+  appsEl.innerHTML = html;
+}
+
+renderPending(); renderAll(); renderCompetitions();
+
+function logout(){ clearSession(); location.href='index.html'; }
+</script>
+</body>
+</html>

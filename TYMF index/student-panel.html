@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Öğrenci Paneli — eduTYMF</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#0d9488;--dark:#0b2545;--muted:#6b7b8c;--card:#ffffff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter;background:#f7fbfb;color:var(--dark)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;background:linear-gradient(90deg,#063346, #064a44);color:#fff}
+  .topbar .left{display:flex;align-items:center;gap:12px}
+  .avatar{width:44px;height:44px;border-radius:8px;background:#fff;padding:6px;display:flex;align-items:center;justify-content:center;color:var(--dark);font-weight:700}
+  .container{max-width:1100px;margin:28px auto;padding:0 18px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  .main{min-height:300px}
+  .card{background:var(--card);padding:16px;border-radius:12px;border:1px solid #e7f0ef;box-shadow:0 8px 24px rgba(11,37,69,0.03)}
+  h2{margin:0 0 12px;color:var(--accent)}
+  .file-row{display:flex;gap:12px;align-items:center}
+  input[type=file]{display:none}
+  .upload-label{padding:10px 14px;border-radius:10px;background:linear-gradient(180deg,#e9fff9,#d7fff4);border:1px dashed #bfeee4;color:var(--dark);cursor:pointer}
+  .btn{padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid #e0f3ef;color:var(--dark)}
+  textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #e6eef0;min-height:110px}
+  .side .section{margin-bottom:16px}
+  .comp-item{padding:12px;border-radius:10px;background:#eaf7f5;border:1px solid #d8f0ec;margin-bottom:10px}
+  .muted{color:var(--muted)}
+  .projects-list .item{padding:10px;border-radius:8px;border:1px solid #f0f6f6;margin-bottom:8px;background:#fff}
+  @media(max-width:900px){ .grid{grid-template-columns:1fr} .side{order:2} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="left">
+    <div class="avatar" id="avatar">ST</div>
+    <div>
+      <div id="studentName" style="font-weight:700">Öğrenci Adı</div>
+      <div class="muted" id="studentEmail" style="font-size:0.9rem">email</div>
+    </div>
+  </div>
+  <div>
+    <button class="btn ghost" onclick="location.href='index.html'">Ana Sayfa</button>
+    <button class="btn" onclick="logout()">Çıkış Yap</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid">
+    <div class="main">
+
+      <!-- Proje gönderme -->
+      <div class="card">
+        <h2>📁 Proje Gönder</h2>
+        <p class="muted">PDF, ZIP, DOCX, PPTX, JPG, PNG, MP4 vb. tüm dosyaları gönderin.</p>
+
+        <div class="file-row" style="margin-top:12px">
+          <label class="upload-label" for="projectFile">Dosya Seç</label>
+          <input type="file" id="projectFile" accept="*/*">
+          <button class="btn" onclick="uploadProject()">Gönder</button>
+        </div>
+
+        <div id="uploadStatus" class="muted" style="margin-top:10px"></div>
+      </div>
+
+      <!-- Yapay Zeka Değerlendirme -->
+      <div class="card" style="margin-top:16px">
+        <h2>🤖 Yapay Zekâ Değerlendirmesi</h2>
+        <p class="muted">Proje açıklamanızı yazın; isterseniz bir dosya ekleyin. (Sunucu kurulursa gerçek AI değerlendirmesi yapılır.)</p>
+
+        <input id="aiTitle" placeholder="Proje başlığı" style="width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef0">
+        <textarea id="aiInput" placeholder="Projenizin kısa özeti veya değerlendirme için notlar..." style="margin-top:10px"></textarea>
+
+        <div style="display:flex;gap:12px;margin-top:10px;align-items:center">
+          <label class="upload-label" for="aiFile">Dosya Ekle (opsiyonel)</label>
+          <input type="file" id="aiFile" accept="*/*">
+          <button class="btn" onclick="evaluateFromUI()">Değerlendir</button>
+        </div>
+        <div id="aiStatus" class="muted" style="margin-top:6px"></div>
+
+        <div id="aiResult" style="display:none;margin-top:14px" class="card">
+          <h3 style="margin-top:0">📌 Değerlendirme</h3>
+          <div id="aiLongText" style="white-space:pre-line;color:#123"></div>
+
+          <h4 style="margin-top:12px">🧠 Yetenek Profili</h4>
+          <div id="aiProfile" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+
+          <h4 style="margin-top:12px">Öneriler</h4>
+          <ol id="aiActions"></ol>
+
+          <h4 style="margin-top:12px">Kaynaklar</h4>
+          <ul id="aiResources"></ul>
+        </div>
+      </div>
+
+      <!-- Gönderilen projeler -->
+      <div class="card projects-list" style="margin-top:16px">
+        <h2>📂 Gönderdiğim Projeler</h2>
+        <div id="myProjects"></div>
+      </div>
+    </div>
+
+    <!-- SIDE -->
+    <aside class="side">
+      <div class="section card">
+        <h3>🏅 Yarışmalar</h3>
+        <div id="competitionList"></div>
+      </div>
+
+      <div class="section card">
+        <h3>🔍 Hızlı İşlemler</h3>
+        <button class="btn ghost" onclick="location.href='gallery.html'">Galeri</button>
+        <button class="btn ghost" onclick="location.href='index.html'">Ana Sayfa</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const session = readSession();
+if(!session || session.role!=='student'){ alert('Öğrenci hesabıyla giriş yapmalısınız.'); location.href='login-select.html'; }
+document.getElementById('studentName').textContent = session.name || session.email;
+document.getElementById('studentEmail').textContent = session.email || '';
+document.getElementById('avatar').textContent = (session.name||'Öğrenci').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+
+function uploadProject(){
+  const f = document.getElementById('projectFile').files[0];
+  if(!f) return alert('Bir dosya seçin.');
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const proj = { id: uid('proj'), owner: session.email, ownerName: session.name, title: f.name, fileName: f.name, fileData: e.target.result, time: Date.now(), status:'pending' };
+    addProject(proj);
+    document.getElementById('uploadStatus').innerText = 'Proje gönderildi — öğretmen onayı bekleniyor.';
+    renderMyProjects();
+  };
+  reader.readAsDataURL(f);
+}
+
+function renderMyProjects(){
+  const list = readProjects().filter(p=>p.owner===session.email);
+  const el = document.getElementById('myProjects');
+  if(!list.length){ el.innerHTML = '<div class="muted">Henüz proje yok.</div>'; return; }
+  el.innerHTML = list.map(p=>`<div class="item"><strong>${p.title}</strong><br><small>${new Date(p.time).toLocaleString()}</small><div style="margin-top:8px">Durum: <strong>${p.status}</strong> ${p.status==='approved'?`<a href="#" onclick="downloadProject('${p.id}')">İndir</a>`:''}</div></div>`).join('');
+}
+function downloadProject(id){ const p = readProjects().find(x=>x.id===id); if(!p) return alert('Dosya bulunamadı'); const a = document.createElement('a'); a.href = p.fileData; a.download = p.fileName; document.body.appendChild(a); a.click(); a.remove(); }
+renderMyProjects();
+
+function renderCompetitions(){
+  const comps = readCompetitions();
+  const el = document.getElementById('competitionList');
+  if(!comps.length){ el.innerHTML = '<div class="muted">Henüz yarışma yok.</div>'; return; }
+  el.innerHTML = comps.map((c,i)=>`<div class="comp-item"><strong>${c.title}</strong><div class="muted" style="margin-top:6px">${c.description}</div><div style="margin-top:10px"><button class="apply-btn" onclick="applyCompetition(${i})">Başvur</button></div></div>`).join('');
+}
+function applyCompetition(i){
+  const comps = readCompetitions(); const c = comps[i]; c.applicants = c.applicants || []; if(c.applicants.find(a=>a.email===session.email)){ return alert('Zaten başvurdunuz.'); } c.applicants.push({email:session.email, name:session.name, time:Date.now()}); const all = readCompetitions(); all[i]=c; writeCompetitions(all); alert('Başvurunuz alındı.'); renderCompetitions();
+}
+renderCompetitions();
+
+/* Real AI evaluation: try server, fallback to simulate */
+async function callServerEvaluate({ title, description, fileInputId }){
+  const url = "http://localhost:5173/evaluate";
+  const fileEl = fileInputId ? document.getElementById(fileInputId) : null;
+  const form = new FormData();
+  form.append("title", title || "");
+  form.append("description", description || "");
+  form.append("owner", session.email || "");
+  form.append("ownerName", session.name || "");
+  if(fileEl && fileEl.files.length){ form.append("file", fileEl.files[0]); }
+  try{
+    const resp = await fetch(url, { method:'POST', body: form });
+    if(!resp.ok) throw new Error('Server response ' + resp.status);
+    const data = await resp.json();
+    if(data.success && data.evaluation) return data.evaluation;
+    if(data.fallback && data.raw) return { summary: data.raw };
+    throw new Error('Invalid server response');
+  }catch(err){
+    console.warn('Server evaluate failed:', err.message);
+    throw err;
+  }
+}
+
+function simulateEvaluation(title, desc){
+  const summary = `Proje Özeti:\n${desc}\n\nDeğerlendirme (özet):\nBu çalışma, seçilen konu üzerinde anlamlı bir çaba gösteriyor. Metodoloji ve veri toplama planı netleştirildiğinde akademik değeri artacaktır. Sunum ve sonuçların görselleştirilmesi güçlendirilmeli.`;
+  const skills = { research:70, technical:60, creativity:75, presentation:62, collaboration:55, sustainability:60 };
+  return { summary, skill_profile: skills, actionable_steps: ["Metodolojiyi netleştir","Veri planı hazırlayın","Grafikler ekleyin","Tekrarlanabilir deneyler yapın","Sürdürülebilirlik bölümünü genişletin","Sunum hazırlayın"], resources: [] };
+}
+
+async function evaluateFromUI(){
+  const title = document.getElementById('aiTitle').value || '';
+  const desc = document.getElementById('aiInput').value || '';
+  const fileId = 'aiFile';
+  if(!title && !desc && !document.getElementById(fileId).files.length){ return alert('Açıklama veya dosya ekleyin.'); }
+  document.getElementById('aiStatus').innerText = 'Değerlendirme yapılıyor...';
+  try{
+    const ev = await callServerEvaluate({ title, description: desc, fileInputId: fileId });
+    renderEvaluation(ev);
+  }catch(e){
+    const ev = simulateEvaluation(title, desc);
+    renderEvaluation(ev);
+    document.getElementById('aiStatus').innerText = 'Sunucuya bağlanamadı — simüle sonuç gösteriliyor.';
+  }finally{ setTimeout(()=>{ document.getElementById('aiStatus').innerText=''; }, 2000); }
+}
+
+function renderEvaluation(ev){
+  document.getElementById('aiResult').style.display = 'block';
+  document.getElementById('aiLongText').innerText = ev.summary || ev.raw || 'No summary';
+  const prof = document.getElementById('aiProfile'); prof.innerHTML=''; if(ev.skill_profile){ for(const k in ev.skill_profile){ const v = ev.skill_profile[k]; const d=document.createElement('div'); d.style.minWidth='120px'; d.style.background='#fff'; d.style.padding='8px'; d.style.borderRadius='8px'; d.style.border='1px solid #e6f3f1'; d.innerHTML = `<strong style="text-transform:capitalize">${k.replace('_',' ')}</strong><div style="font-size:0.9rem;color:#555">${v}/100</div>`; prof.appendChild(d); } }
+  const ol = document.getElementById('aiActions'); ol.innerHTML=''; (ev.actionable_steps||[]).forEach(s=>{ const li=document.createElement('li'); li.innerText=s; ol.appendChild(li); });
+  const resEl = document.getElementById('aiResources'); if(resEl){ resEl.innerHTML=''; (ev.resources||[]).forEach(r=>{ const li=document.createElement('li'); if(r.url) li.innerHTML = `<a href="${r.url}" target="_blank" rel="noopener">${r.title||r.url}</a>`; else li.textContent = typeof r==='string'?r:JSON.stringify(r); resEl.appendChild(li); }); }
+}
+
+function runFakeAI(){ const ev = simulateEvaluation('', document.getElementById('aiInput').value||''); renderEvaluation(ev); }
+function logout(){ clearSession(); location.href='index.html'; }
+</script>
+</body>
+</html>

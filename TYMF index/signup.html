@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaydol — eduTYMF</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#0d9488;--bg:#f8fbfb}
+  body{margin:0;font-family:Inter;background:var(--bg);display:flex;align-items:center;justify-content:center;height:100vh}
+  .card{width:95%;max-width:520px;background:white;padding:26px;border-radius:12px;box-shadow:0 14px 36px rgba(11,37,69,0.06)}
+  h2{margin:0 0 8px}
+  input,select{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #e6eef0}
+  .btn{width:100%;padding:12px;border-radius:10px;background:var(--accent);color:#fff;border:none;font-weight:700;cursor:pointer}
+  small{color:#6b7b8c}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>Kayıt Ol</h2>
+    <p><small>Öğrenci ya da öğretmen hesabı oluşturun (demo).</small></p>
+
+    <select id="role">
+      <option value="">Hesap türü seçin</option>
+      <option value="student">Öğrenci</option>
+      <option value="teacher">Öğretmen</option>
+    </select>
+
+    <input id="name" placeholder="Ad Soyad" />
+    <input id="email" placeholder="E-posta" type="email" />
+    <input id="password" placeholder="Şifre (min 6 karakter)" type="password" />
+
+    <div id="studentFields" style="display:none">
+      <input id="class" placeholder="Sınıf (ör: 10/A)">
+      <input id="school" placeholder="Okul">
+    </div>
+
+    <div id="teacherFields" style="display:none">
+      <input id="subject" placeholder="Branş">
+      <input id="tschool" placeholder="Okul">
+    </div>
+
+    <button class="btn" onclick="doSignup()">Kaydı Tamamla</button>
+    <p style="margin-top:10px"><a href="login-select.html">Zaten hesabım var</a></p>
+  </div>
+
+<script src="data.js"></script>
+<script>
+document.getElementById('role').addEventListener('change', function(){
+  const v=this.value;
+  document.getElementById('studentFields').style.display = v==='student' ? 'block' : 'none';
+  document.getElementById('teacherFields').style.display = v==='teacher' ? 'block' : 'none';
+});
+
+function doSignup(){
+  const role=document.getElementById('role').value;
+  const name=(document.getElementById('name').value||'').trim();
+  const email=(document.getElementById('email').value||'').trim().toLowerCase();
+  const pw=(document.getElementById('password').value||'');
+  if(!role||!name||!email||pw.length<6){ alert('Lütfen tüm zorunlu alanları doldurun.'); return; }
+  const users = readUsers();
+  if(users.find(u=>u.email===email)){ alert('Bu e-posta ile kayıtlı hesap var.'); return; }
+  const u={ id: uid('user'), role, name, email, password: pw };
+  if(role==='student'){ u.class=document.getElementById('class').value||''; u.school=document.getElementById('school').value||''; }
+  if(role==='teacher'){ u.subject=document.getElementById('subject').value||''; u.school=document.getElementById('tschool').value||''; }
+  users.push(u); writeUsers(users);
+  writeSession({ email:u.email, role:u.role, name:u.name });
+  alert('Kayıt başarılı. Panele yönlendiriliyorsunuz.');
+  location.href = u.role==='teacher' ? 'teacher-panel.html' : 'student-panel.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yarışmalar — eduTYMF</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+ body{margin:0;font-family:Inter;background:#f7fbfb;color:#072033}
+ .top{padding:12px 18px;background:linear-gradient(90deg,#063346,#064a44);color:#fff}
+ .container{max-width:1100px;margin:18px auto;padding:18px}
+ .list{display:grid;gap:12px}
+ .item{background:#fff;padding:12px;border-radius:10px;border:1px solid #e6f0ef}
+ button{padding:8px 12px;border-radius:8px;border:none;background:#0d9488;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="top"><a href="student-panel.html" style="color:#fff;text-decoration:none">← Geri</a></div>
+  <div class="container">
+    <h2>Yarışmalar</h2>
+    <div id="list" class="list"></div>
+  </div>
+
+<script src="data.js"></script>
+<script>
+const s = readSession();
+const listEl = document.getElementById('list');
+const comps = readCompetitions();
+if(!comps.length){ listEl.innerHTML = '<div class="item">Henüz yarışma yok.</div>';}
+else{
+  listEl.innerHTML = comps.map((c,i)=>`<div class="item"><strong>${c.title}</strong><div class="muted">${c.description}</div><div style="margin-top:8px"><button onclick="apply(${i})">Başvur</button></div></div>`).join('');
+}
+function apply(i){
+  if(!s || s.role!=='student'){ alert('Öğrenci hesabıyla giriş yapmalısınız.'); location.href='login-select.html'; return; }
+  const comps = readCompetitions();
+  const c = comps[i];
+  c.applicants = c.applicants || [];
+  if(c.applicants.find(a=>a.email===s.email)){ alert('Zaten başvurdunuz.'); return; }
+  c.applicants.push({email:s.email,name:s.name,time:Date.now()});
+  const all = readCompetitions(); all[i]=c; writeCompetitions(all);
+  alert('Başvurunuz alındı.');
+}
+</script>
+</body>
+</html>
